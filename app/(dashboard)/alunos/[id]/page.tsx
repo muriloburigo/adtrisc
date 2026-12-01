@@ -15,7 +15,7 @@ import TreinosAtletaCard from './TreinosAtletaCard'
 import FichaDadosCard, { CAMPOS_FICHA_DADOS, type FichaDados } from './FichaDadosCard'
 import AvaliacoesSection from './AvaliacoesSection'
 import TestesCampoSection from './TestesCampoSection'
-import { Pencil, User, MapPin, Phone, Users2 } from 'lucide-react'
+import { Pencil, User, MapPin, Phone, Users2, Sparkles } from 'lucide-react'
 import { formatDate, calcularIdade, formatTelefone } from '@/lib/utils'
 import type { AlunoRow, ResponsavelRow } from '@/types/database'
 import { loginDeExibicao } from '@/lib/portal'
@@ -89,6 +89,9 @@ export default async function AlunoDetailPage({ params }: { params: Promise<{ id
         subtitle={a.turmas?.nome ?? ''}
         action={
           <div className="flex gap-2 flex-wrap">
+            <Link href={`/alunos/${id}/resumo`}>
+              <Button variant="secondary"><Sparkles size={15} />Retrospectiva do ano</Button>
+            </Link>
             <Link href={`/alunos/${id}/editar`}>
               <Button variant="secondary"><Pencil size={15} />Editar</Button>
             </Link>

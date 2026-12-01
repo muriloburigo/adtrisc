@@ -64,6 +64,9 @@ export async function proxy(request: NextRequest) {
     request.nextUrl.pathname.startsWith('/regras-sorteio') ||
     request.nextUrl.pathname.startsWith('/ficha') ||
     request.nextUrl.pathname.startsWith('/convite') ||
+    // Resultado do resumo anual enviado aos pais (link com token; inclui a imagem do Instagram).
+    // A tela de gerar fica em /alunos/<id>/resumo, só para a equipe.
+    request.nextUrl.pathname.startsWith('/resumo/') ||
     // Chamadas de servidor do Intervals.icu e do cron da Vercel (autenticadas por segredo na rota).
     request.nextUrl.pathname.startsWith('/api/webhooks/') ||
     request.nextUrl.pathname.startsWith('/api/cron/')

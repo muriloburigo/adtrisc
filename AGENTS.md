@@ -221,6 +221,7 @@ Supabase Auth with cookie sessions via `@supabase/ssr`.
 - `/regras-sorteio`
 - `/ficha/*`
 - `/convite/*` (portal invite)
+- `/resumo/*` (year-end summary sent to parents; token in the URL)
 - `/api/webhooks/*`, `/api/cron/*` (server-to-server, authenticated by a secret inside the route)
 
 The login field accepts an e-mail **or an athlete username**: without `@`, `loginParaEmail()` appends `@atleta.adtrisc.invalid` (athletes without e-mail; `.invalid` is reserved and never receives mail).
@@ -442,6 +443,17 @@ Port of Movelly Core's training module (spec = that code; `lib/` files say what 
 - Coach → athlete page → "Portal do atleta": generate an invite (or a new-password link) and send it by WhatsApp (guardians first; repeated numbers once). One valid link at a time, 7 days, single use; reserved before the account is created (no double accounts). "Remover acesso" deletes only the login.
 - `/convite/[token]`: e-mail **or** username + password + privacy agreement (guardian if minor); signs in and lands on `/portal`.
 - Portal (mobile first): next workout, the week with the **same cards and status colors as the staff calendar** (`components/portal/SemanaPortal.tsx`: list on phones, 7-day grid on desktop; drag to reorder the day, drop an activity on a workout to link, or on another day to move it — athletes never create/edit workouts or move them between days), workout detail in plain language with **their** paces, mark done/partial/not done + comment to the coach, upload the activity .fit, download the workout .fit, link extras, my zones, account (password, Intervals connect/disconnect). Forgotten password → ask the coach for a new-password link (no e-mail flow).
+
+### Resumo anual do atleta (`/alunos/[id]/resumo` → `/resumo/[token]`)
+End-of-year retrospective for the parents. **Generating is staff-only** (button "Retrospectiva do ano" on the athlete page); **the result is public** by link.
+- `lib/resumoAnual.ts` builds everything from existing data for a season (`carregarResumoAnual`): attendance per month and best streak, PROESP tests first→last of the year, height, provas, timeline, turma photos from days the athlete was present, and the automatic **conquistas** (podiums, ≥85% attendance, biggest improvements, Excelência levels, growth). Same long component (`components/resumo/ResumoAnualView.tsx`) on the staff page and the public link.
+- It celebrates on purpose: no weight/IMC, PROESP level only when Bom or better, "antes → agora" only when the athlete improved. The full data stays on the athlete page.
+- **PDF = one A4 sheet** (`components/resumo/ResumoA4.tsx`, hidden on screen, the only thing printed; the long page is `print:hidden`). Fixed 210×297 mm, right column has a space budget (fewer tests when there are 3 provas, "e mais N"), photo/note band grows into the free space.
+- Photos: only from a turma+day where the athlete has `presente = true` in that turma (never filled with other days). Evolution (antes → agora, "melhorou", "cresceu") only with ≥ 2 distinct assessment dates that have something shown on the summary, and only between different dates.
+- Staff page (`PainelResumo`): season, "Baixar PDF", coach's note (`resumos_anuais.mensagem`), WhatsApp to each guardian with the link (created on first send), copy/deactivate link, visit count, Instagram images.
+- Public `/resumo/<token>` (proxy exception, `noindex`, `no-referrer`): the summary + "Salvar PDF" + Story/Feed buttons. Deactivating sets `token = null`; generating again creates a new address.
+- Instagram images: `lib/resumoImagem.tsx` (`next/og`), Story 1080×1920 and Feed 1080×1350, served at `/alunos/<id>/resumo/imagem` (staff, picks the phrase) and `/resumo/<token>/imagem`. Phrases in `lib/resumoFrases.ts`. Fonts Anton + Barlow (OFL) in `assets/fonts/`, shared with the page via `next/font/local`. The athlete photo goes through `sharp` (Satori can't read WebP; square crop centered at 42% of the height).
+- Table `resumos_anuais` (`resumos_anuais.sql`): one row per athlete+year — `token`, `mensagem`, `mensagem_autor`, `visitas`, `ultima_visita_em`. Service role only, no policies.
 
 ### Public Enrollment (`/inscricao`)
 Parents fill a form to pre-enroll their child. Requires selecting a turma with `captacao_aberta = true`. Creates a `candidatos` record with status `pendente`. Uses `createAdminClient()` to bypass RLS. **Captação sempre aberta:** quando NENHUMA turma está com `captacao_aberta`, o formulário permite enviar sem turma (sem campo de turma) e cria o candidato com `turma_id = null`; ele aparece no menu Candidatos como "Sem turma" para a equipe atribuir a uma turma depois. A action só aceita `turma_id` vazio quando de fato não há turma aberta. Como `coach_has_turma(null)` é falso, só o admin vê candidatos sem turma na RLS.
@@ -725,6 +737,8 @@ This is the unlikely worst case. Steps, roughly in order:
 
       41. `turma_lista_espera.sql` — `turmas.lista_espera` + turma "Lista de espera" (fallback do formulário). **Revertido pelo #42** — a abordagem virou candidato sem turma.
    42. `lista_espera_remover.sql` — desfaz o #41 (remove a turma e a coluna `lista_espera`); a captação contínua passou a usar candidato sem turma (`turma_id null`).
+
+   43. `resumos_anuais.sql` — year-end athlete summary: coach's note + public link token (needs `schema_v2.sql`). Run in production on 01/12/2026 (after backup 2026-12-01_0924).
 
       #32–36 were run in production on 05/10/2026; #37 and #38 on 06/10/2026; #39 on 07/10/2026; #40, #41 and #42 on 08/10/2026.
 
