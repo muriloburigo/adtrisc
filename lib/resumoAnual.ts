@@ -58,7 +58,8 @@ export type ResumoAnual = {
     idade: number | null
     turma: string | null
     status: string
-    desde: string | null           // data da matrícula (ou do cadastro)
+    /** Entrada na turma atual (matrícula, mudança de turma ou retorno), pelo histórico; sem histórico, a matrícula/cadastro. */
+    naTurmaDesde: string | null
   }
   presenca: {
     aulas: number                  // chamadas registradas para o atleta no ano
@@ -338,7 +339,13 @@ export async function carregarResumoAnual(db: Db, alunoId: string, ano: number):
       .map(({ url, data, titulo }) => ({ url, data, titulo }))
   }
 
-  const desde = hist.find((h) => h.tipo === 'matricula')?.data ?? String(aluno.created_at).slice(0, 10)
+  // "Na turma desde": último evento do histórico que colocou o atleta na turma
+  // atual (ex.: Turma 1 → Turma 2). Exibido como "na <turma> desde <mês ano>".
+  const entradaTurma = [...hist].reverse().find((h) =>
+    h.turma_id === aluno.turma_id && (h.tipo === 'matricula' || h.tipo === 'mudanca_turma' || h.tipo === 'reativacao'))
+  const naTurmaDesde = entradaTurma?.data
+    ?? hist.find((h) => h.tipo === 'matricula')?.data
+    ?? String(aluno.created_at).slice(0, 10)
 
   const percentual = pres.length ? Math.round((presentes / pres.length) * 100) : null
   const sequencia = maiorSequencia(pres)
@@ -359,7 +366,7 @@ export async function carregarResumoAnual(db: Db, alunoId: string, ano: number):
       idade: nasc ? calcularIdade(nasc) : null,
       turma: aluno.turmas?.nome ?? null,
       status: aluno.status,
-      desde,
+      naTurmaDesde,
     },
     presenca: {
       aulas: pres.length,

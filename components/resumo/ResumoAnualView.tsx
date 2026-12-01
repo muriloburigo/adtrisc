@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- <img> simples: sai igual na tela, no link público e no PDF */
 import type { ResumoAnual, EventoResumo } from '@/lib/resumoAnual'
 import { secondsToMmss } from '@/lib/utils'
-import { C, COR_MODALIDADE, MESES, dataBR, valor, iniciais } from './formato'
+import { C, COR_MODALIDADE, MESES, dataBR, valor, iniciais, naTurmaDesde } from './formato'
 import { anton, barlow } from './fontes'
 
 // Resumo anual do atleta: o ano contado como uma prova de triathlon.
@@ -125,11 +125,8 @@ export default function ResumoAnualView({ r }: { r: ResumoAnual }) {
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-x-4 px-8 py-2.5 text-[14px] text-white" style={{ background: C.noite }}>
-            <span className="font-semibold">{aluno.turma ?? 'ADTRISC'}</span>
-            <span className="text-white/75">
-              {aluno.idade != null ? `${aluno.idade} anos` : ''}
-              {aluno.desde ? `${aluno.idade != null ? ', ' : ''}na equipe desde ${dataBR(aluno.desde, { month: 'long', year: 'numeric' })}` : ''}
-            </span>
+            <span className="font-semibold">{naTurmaDesde(aluno.turma, aluno.naTurmaDesde, 'long')}</span>
+            {aluno.idade != null && <span className="text-white/75">{aluno.idade} anos</span>}
           </div>
         </div>
       </header>

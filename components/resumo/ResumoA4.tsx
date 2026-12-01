@@ -2,7 +2,7 @@
 import type { ResumoAnual } from '@/lib/resumoAnual'
 import { secondsToMmss } from '@/lib/utils'
 import { anton, barlow } from './fontes'
-import { C, COR_MODALIDADE, MESES, dataBR, valor, iniciais } from './formato'
+import { C, COR_MODALIDADE, MESES, dataBR, valor, iniciais, naTurmaDesde } from './formato'
 
 // Resumo anual em UMA folha A4: é o que sai no "Baixar PDF" / "Salvar PDF".
 // Fica escondido na tela (a página longa é a versão de tela) e é o único
@@ -120,8 +120,8 @@ export default function ResumoA4({ r }: { r: ResumoAnual }) {
                 {aluno.nome}
               </p>
               <div className="flex justify-between px-[6mm] py-[1.6mm] text-white text-[8pt]" style={{ background: C.noite }}>
-                <span className="font-semibold">{aluno.turma ?? 'ADTRISC'}</span>
-                <span className="text-white/75">{aluno.idade != null ? `${aluno.idade} anos` : ''}{aluno.desde ? `${aluno.idade != null ? ', ' : ''}na equipe desde ${dataBR(aluno.desde, { month: 'short', year: 'numeric' })}` : ''}</span>
+                <span className="font-semibold">{naTurmaDesde(aluno.turma, aluno.naTurmaDesde)}</span>
+                {aluno.idade != null && <span className="text-white/75">{aluno.idade} anos</span>}
               </div>
             </div>
           </div>

@@ -37,3 +37,9 @@ export function iniciais(nome: string) {
   const p = nome.split(' ').filter(Boolean)
   return ((p[0]?.[0] ?? '') + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase()
 }
+
+/** "na Turma 2 - Matutino desde out de 2026": turma atual + entrada nela (matrícula ou migração). */
+export function naTurmaDesde(turma: string | null, desde: string | null, mes: 'long' | 'short' = 'short') {
+  if (!turma) return 'ADTRISC'
+  return desde ? `na ${turma} desde ${dataBR(desde, { month: mes, year: 'numeric' })}` : turma
+}
