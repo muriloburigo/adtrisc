@@ -48,11 +48,12 @@ async function fotoQuadrada(url: string | null, lado: number): Promise<string | 
 /** Três números abaixo do peito (o total de treinos já é o número do peito, não repete). */
 function numeros(r: ResumoAnual) {
   const out: { valor: string; label: string }[] = []
-  if (r.presenca.presentes === 0 && r.presenca.aulas > 0) out.push({ valor: String(r.presenca.aulas), label: 'aulas' })
-  if (r.presenca.percentual != null) out.push({ valor: `${r.presenca.percentual}%`, label: 'de presença' })
+  // Com poucas chamadas lançadas, presença não aparece (subestimaria o atleta).
+  const treinos = r.presenca.suficiente
+  if (treinos && r.presenca.percentual != null) out.push({ valor: `${r.presenca.percentual}%`, label: 'de presença' })
   if (r.provas.length > 0) out.push({ valor: String(r.provas.length), label: r.provas.length === 1 ? 'prova' : 'provas' })
   if (out.length < 3 && r.avaliacoes.melhorias > 0) out.push({ valor: String(r.avaliacoes.melhorias), label: r.avaliacoes.melhorias === 1 ? 'teste melhor' : 'testes melhores' })
-  if (out.length < 3 && r.presenca.maiorSequencia >= 3) out.push({ valor: String(r.presenca.maiorSequencia), label: 'treinos seguidos' })
+  if (out.length < 3 && treinos && r.presenca.maiorSequencia >= 3) out.push({ valor: String(r.presenca.maiorSequencia), label: 'treinos seguidos' })
   if (out.length < 3 && r.avaliacoes.quantidade > 0) out.push({ valor: String(r.avaliacoes.quantidade), label: r.avaliacoes.quantidade === 1 ? 'avaliação' : 'avaliações' })
   return out.slice(0, 3)
 }
@@ -65,7 +66,8 @@ export async function imagemResumo(r: ResumoAnual, formato: FormatoImagem, frase
   const [[anton, barlowSemi, barlowBold], logoSrc, foto] = await Promise.all([fontes, logo, fotoQuadrada(r.aluno.fotoUrl, 480)])
   const frase = FRASES[((fraseIdx % FRASES.length) + FRASES.length) % FRASES.length]
   const nums = numeros(r)
-  const numeroPeito = r.presenca.presentes > 0 ? String(r.presenca.presentes) : String(r.ano)
+  const mostraTreinos = r.presenca.suficiente && r.presenca.presentes > 0
+  const numeroPeito = mostraTreinos ? String(r.presenca.presentes) : String(r.ano)
   const partes = r.aluno.nome.split(' ').filter(Boolean)
   const iniciais = ((partes[0]?.[0] ?? '') + (partes.length > 1 ? partes[partes.length - 1][0] : '')).toUpperCase()
   const nome = r.aluno.nome.toUpperCase()
@@ -116,7 +118,7 @@ export async function imagemResumo(r: ResumoAnual, formato: FormatoImagem, frase
             )}
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', flexGrow: 1 }}>
               <span style={{ fontFamily: 'Anton', fontSize: Math.round((numeroPeito.length > 3 ? 230 : 290) * s), lineHeight: 0.9 }}>{numeroPeito}</span>
-              {r.presenca.presentes > 0 && <span style={{ fontSize: 32 * s, fontWeight: 600, color: C.cinza }}>treinos na temporada</span>}
+              {mostraTreinos && <span style={{ fontSize: 32 * s, fontWeight: 600, color: C.cinza }}>treinos na temporada</span>}
             </div>
           </div>
           <div style={{ display: 'flex', padding: `0 48px ${Math.round(26 * s)}px`, fontFamily: 'Anton', fontSize: Math.round(tamNome * s), lineHeight: 1.05 }}>
@@ -131,7 +133,7 @@ export async function imagemResumo(r: ResumoAnual, formato: FormatoImagem, frase
 
       {/* números */}
       {nums.length > 0 && (
-        <div style={{ display: 'flex', justifyContent: 'space-between', padding: story ? '90px 90px 0' : '44px 90px 0' }}>
+        <div style={{ display: 'flex', justifyContent: nums.length === 3 ? 'space-between' : 'center', gap: nums.length === 3 ? 0 : 80, padding: story ? '90px 90px 0' : '44px 90px 0' }}>
           {nums.map((n) => (
             <div key={n.label} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: 280 }}>
               <span style={{ fontFamily: 'Anton', fontSize: story ? 104 : 76, lineHeight: 1, color: 'white' }}>{n.valor}</span>

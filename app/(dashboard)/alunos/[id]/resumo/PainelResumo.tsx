@@ -10,7 +10,7 @@ import { salvarRecadoResumo, gerarLinkResumo, desativarLinkResumo } from './acti
 type Contato = { nome: string; papel: string; telefone: string }
 
 /** Painel da equipe sobre o resumo: ano, recado, PDF, link para os pais pelo WhatsApp e imagens do Instagram. */
-export default function PainelResumo({ alunoId, ano, anos, primeiroNome, link, visitas, ultimaVisita, recado, contatos, frases, fraseInicial }: {
+export default function PainelResumo({ alunoId, ano, anos, primeiroNome, link, visitas, ultimaVisita, recado, contatos, frases, fraseInicial, chamadas, minimoChamadas }: {
   alunoId: string
   ano: number
   anos: number[]
@@ -22,6 +22,8 @@ export default function PainelResumo({ alunoId, ano, anos, primeiroNome, link, v
   contatos: Contato[]
   frases: string[]
   fraseInicial: number
+  chamadas: number            // chamadas lançadas para o atleta no ano
+  minimoChamadas: number
 }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
@@ -100,6 +102,12 @@ export default function PainelResumo({ alunoId, ano, anos, primeiroNome, link, v
             <FileDown size={15} /> Baixar PDF
           </button>
         </div>
+        {chamadas < minimoChamadas && (
+          <p className="mt-3 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-800">
+            Só {chamadas} {chamadas === 1 ? 'chamada lançada' : 'chamadas lançadas'} para {primeiroNome} em {ano}. Com menos de {minimoChamadas}, o resumo não mostra
+            número de treinos nem presença, para não subestimar o ano. Lance as chamadas que faltam em Presenças e o resumo passa a contar.
+          </p>
+        )}
         <p className="mt-2 text-xs text-gray-400">O PDF é um resumo de uma folha A4. Na janela de impressão, escolha “Salvar como PDF”.</p>
       </div>
 

@@ -57,12 +57,14 @@ const MARCO: Record<EventoResumo['tipo'], { cor: string; marca: string }> = {
 
 export default function ResumoAnualView({ r }: { r: ResumoAnual }) {
   const { aluno, presenca, avaliacoes, provas, timeline, fotos, mensagem, ano, conquistas } = r
-  const numeroPeito = presenca.presentes > 0 ? presenca.presentes : ano
+  // Com poucas chamadas lançadas, treinos/presença não aparecem (subestimariam o atleta).
+  const mostraTreinos = presenca.suficiente && presenca.presentes > 0
+  const numeroPeito = mostraTreinos ? presenca.presentes : ano
   const mesesComAula = presenca.meses.filter((m) => m.aulas > 0)
   const comparou = avaliacoes.testes.some((t) => t.melhora != null)
   const estatura = avaliacoes.medidas.find((m) => m.key === 'estatura')
 
-  const frase = presenca.presentes > 0
+  const frase = mostraTreinos
     ? `${aluno.primeiroNome} treinou ${presenca.presentes} ${presenca.presentes === 1 ? 'vez' : 'vezes'} com a gente em ${ano}. Aqui está a temporada, braçada por braçada, pedalada por pedalada.`
     : `A temporada ${ano} de ${aluno.primeiroNome} na Escolinha de Triathlon ADTRISC.`
 
@@ -114,7 +116,7 @@ export default function ResumoAnualView({ r }: { r: ResumoAnual }) {
               <p className="font-[family-name:var(--font-anton)] leading-[0.85] tabular-nums text-[96px] sm:text-[132px]" style={{ color: C.noite }}>
                 {numeroPeito}
               </p>
-              {presenca.presentes > 0 && <p className="text-[14px] font-semibold -mt-0.5" style={{ color: C.cinza }}>treinos na temporada</p>}
+              {mostraTreinos && <p className="text-[14px] font-semibold -mt-0.5" style={{ color: C.cinza }}>treinos na temporada</p>}
             </div>
           </div>
           <div className="px-6 sm:px-8 pb-4">
@@ -158,7 +160,7 @@ export default function ResumoAnualView({ r }: { r: ResumoAnual }) {
         )}
 
         {/* ── Treinos: um ponto por chamada ──────────────────────────────── */}
-        {presenca.aulas > 0 && (
+        {mostraTreinos && (
           <section className="resumo-bloco mt-12">
             <CordaRaia className="mb-8" />
             <Titulo sub={`Cada ponto é um treino. ${presenca.presentes} de ${presenca.aulas} com presença${presenca.percentual != null ? `, ${presenca.percentual}% do ano` : ''}.`}>

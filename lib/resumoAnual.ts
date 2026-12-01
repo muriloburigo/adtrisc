@@ -38,6 +38,13 @@ export type Modalidade = 'natacao' | 'ciclismo' | 'corrida' | 'ouro'
 
 export type Conquista = { titulo: string; detalhe?: string; modalidade: Modalidade }
 
+/**
+ * Mínimo de chamadas lançadas no ano para o resumo mostrar treinos e presença.
+ * Abaixo disso a contagem subestima o atleta (ex.: turma em que o treinador não
+ * lançou as chamadas), então esses números somem em vez de aparecer baixos.
+ */
+export const MIN_CHAMADAS = 15
+
 export type ResumoAnual = {
   ano: number
   conquistas: Conquista[]
@@ -61,6 +68,8 @@ export type ResumoAnual = {
     percentual: number | null      // presentes / aulas
     meses: { mes: number; aulas: number; presentes: number }[]  // 12 posições
     maiorSequencia: number         // presenças seguidas (chamadas)
+    /** false = poucas chamadas lançadas no ano: treinos e presença não aparecem no resumo. */
+    suficiente: boolean
   }
   avaliacoes: {
     quantidade: number
@@ -300,7 +309,7 @@ export async function carregarResumoAnual(db: Db, alunoId: string, ano: number):
   if (!hist.some((h) => h.tipo === 'matricula')) {
     timeline.unshift({ key: 'inicio', tipo: 'inicio', data: String(aluno.created_at).slice(0, 10), titulo: 'Chegada à ADTRISC' })
   }
-  if (pres.length > 0) {
+  if (pres.length >= MIN_CHAMADAS) {
     const primeira = pres.find((p) => p.presente)
     if (primeira) timeline.push({ key: 'primeira-aula', tipo: 'inicio', data: primeira.data, titulo: `Primeiro treino de ${ano}` })
   }
@@ -333,7 +342,9 @@ export async function carregarResumoAnual(db: Db, alunoId: string, ano: number):
 
   const percentual = pres.length ? Math.round((presentes / pres.length) * 100) : null
   const sequencia = maiorSequencia(pres)
-  const conquistas = montarConquistas({ percentual, presentes, sequencia, provas, medidas, testes })
+  const suficiente = pres.length >= MIN_CHAMADAS
+  // Sem registro suficiente, nada de conquista de presença (o número seria baixo demais).
+  const conquistas = montarConquistas({ percentual: suficiente ? percentual : null, presentes: suficiente ? presentes : 0, sequencia: suficiente ? sequencia : 0, provas, medidas, testes })
 
   return {
     ano,
@@ -358,6 +369,7 @@ export async function carregarResumoAnual(db: Db, alunoId: string, ano: number):
       percentual,
       meses,
       maiorSequencia: sequencia,
+      suficiente,
     },
     avaliacoes: {
       quantidade,

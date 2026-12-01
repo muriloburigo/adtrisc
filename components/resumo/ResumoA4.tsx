@@ -37,8 +37,10 @@ function TituloA4({ children }: { children: React.ReactNode }) {
 
 export default function ResumoA4({ r }: { r: ResumoAnual }) {
   const { aluno, presenca, avaliacoes, provas, fotos, mensagem, ano, conquistas } = r
-  const numeroPeito = presenca.presentes > 0 ? presenca.presentes : ano
-  const meses = presenca.meses.filter((m) => m.aulas > 0)
+  // Com poucas chamadas lançadas, treinos/presença não aparecem (subestimariam o atleta).
+  const mostraTreinos = presenca.suficiente && presenca.presentes > 0
+  const numeroPeito = mostraTreinos ? presenca.presentes : ano
+  const meses = mostraTreinos ? presenca.meses.filter((m) => m.aulas > 0) : []
   const comparou = avaliacoes.testes.some((t) => t.melhora != null)
   // Na folha: primeiro os testes em que melhorou, depois os de nível bom ou melhor, depois os demais.
   const peso = (t: (typeof avaliacoes.testes)[number]) =>
@@ -47,10 +49,13 @@ export default function ResumoA4({ r }: { r: ResumoAnual }) {
   const testes = [...avaliacoes.testes].sort((a, b) => peso(a) - peso(b)).slice(0, lim.testes)
   const estatura = avaliacoes.medidas.find((m) => m.key === 'estatura')
   const numeros = [
-    { v: presenca.presentes > 0 ? String(presenca.presentes) : '—', l: 'treinos' },
-    { v: presenca.percentual != null ? `${presenca.percentual}%` : '—', l: 'de presença' },
+    ...(mostraTreinos ? [
+      { v: String(presenca.presentes), l: 'treinos' },
+      { v: presenca.percentual != null ? `${presenca.percentual}%` : '—', l: 'de presença' },
+    ] : []),
     { v: String(avaliacoes.quantidade), l: avaliacoes.quantidade === 1 ? 'avaliação física' : 'avaliações físicas' },
     { v: String(provas.length), l: provas.length === 1 ? 'prova' : 'provas' },
+    ...(!mostraTreinos ? [{ v: String(conquistas.length), l: conquistas.length === 1 ? 'conquista' : 'conquistas' }] : []),
   ]
   // Faixa de baixo: recado (se houver) e fotos de treinos em que esteve presente.
   const fotosFaixa = fotos.slice(0, mensagem ? 2 : 4)
@@ -107,7 +112,7 @@ export default function ResumoA4({ r }: { r: ResumoAnual }) {
                 )}
                 <div className="flex-1 text-right">
                   <p className="font-[family-name:var(--font-anton)] text-[60pt] leading-[0.85]" style={{ color: C.noite }}>{numeroPeito}</p>
-                  {presenca.presentes > 0 && <p className="text-[8.5pt] font-semibold" style={{ color: C.cinza }}>treinos na temporada</p>}
+                  {mostraTreinos && <p className="text-[8.5pt] font-semibold" style={{ color: C.cinza }}>treinos na temporada</p>}
                 </div>
               </div>
               <p className="px-[5mm] pt-[2mm] pb-[2.5mm] font-[family-name:var(--font-anton)] uppercase leading-[1.02]"
@@ -123,10 +128,10 @@ export default function ResumoA4({ r }: { r: ResumoAnual }) {
         </header>
 
         {/* ── Números do ano ───────────────────────────────────────────── */}
-        <div className="grid grid-cols-4 mx-[12mm] -mt-[4mm] relative rounded-[3mm] bg-white shadow-[0_1mm_3mm_rgba(12,20,61,.08)]">
+        <div className={`grid ${numeros.length === 4 ? 'grid-cols-4' : 'grid-cols-3'} mx-[12mm] -mt-[4mm] relative rounded-[3mm] bg-white shadow-[0_1mm_3mm_rgba(12,20,61,.08)]`}>
           {numeros.map((n, i) => (
             <div key={n.l} className={`py-[3mm] text-center ${i ? 'border-l border-[#EEF0F5]' : ''}`}>
-              <p className="font-[family-name:var(--font-anton)] text-[22pt] leading-none" style={{ color: i === 1 ? C.aguaFunda : C.noite }}>{n.v}</p>
+              <p className="font-[family-name:var(--font-anton)] text-[22pt] leading-none" style={{ color: n.l === 'de presença' ? C.aguaFunda : C.noite }}>{n.v}</p>
               <p className="mt-[1mm] text-[8pt] font-semibold" style={{ color: C.cinza }}>{n.l}</p>
             </div>
           ))}

@@ -4,7 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import BackButton from '@/components/ui/BackButton'
 import ResumoAnualView from '@/components/resumo/ResumoAnualView'
 import ResumoA4 from '@/components/resumo/ResumoA4'
-import { carregarResumoAnual } from '@/lib/resumoAnual'
+import { carregarResumoAnual, MIN_CHAMADAS } from '@/lib/resumoAnual'
 import { baseDoLink } from '@/lib/resumoLink'
 import { FRASES, fraseDoAtleta } from '@/lib/resumoFrases'
 import PainelResumo from './PainelResumo'
@@ -74,6 +74,8 @@ export default async function ResumoAlunoPage({ params, searchParams }: {
         contatos={contatos}
         frases={FRASES}
         fraseInicial={fraseDoAtleta(id)}
+        chamadas={resumo.presenca.aulas}
+        minimoChamadas={MIN_CHAMADAS}
       />
       <div className="rounded-[28px] overflow-hidden shadow-sm max-w-[780px] mx-auto print:hidden">
         <ResumoAnualView r={resumo} />
