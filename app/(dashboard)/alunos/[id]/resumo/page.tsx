@@ -5,6 +5,7 @@ import BackButton from '@/components/ui/BackButton'
 import ResumoAnualView from '@/components/resumo/ResumoAnualView'
 import ResumoA4 from '@/components/resumo/ResumoA4'
 import { carregarResumoAnual } from '@/lib/resumoAnual'
+import { baseDoLink } from '@/lib/resumoLink'
 import { FRASES, fraseDoAtleta } from '@/lib/resumoFrases'
 import PainelResumo from './PainelResumo'
 
@@ -56,7 +57,7 @@ export default async function ResumoAlunoPage({ params, searchParams }: {
     }))
     .filter((c, i, l) => l.findIndex((x) => x.telefone.replace(/\D/g, '') === c.telefone.replace(/\D/g, '')) === i)
 
-  const base = process.env.NEXT_PUBLIC_APP_URL ?? 'https://app.adtrisc.com.br'
+  const base = await baseDoLink()
 
   return (
     <div className="p-4 sm:p-8 print:p-0">

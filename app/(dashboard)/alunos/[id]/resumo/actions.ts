@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { requireStaff } from '@/lib/assert'
 import { logAudit } from '@/lib/audit'
+import { baseDoLink } from '@/lib/resumoLink'
 
 // Resumo anual: recado do treinador e o link público que vai para os pais.
 // Escreve com o service role, depois de conferir com o cliente RLS que o
@@ -22,7 +23,6 @@ function anoValido(ano: number) {
   return Number.isInteger(ano) && ano >= 2020 && ano <= new Date().getFullYear() + 1
 }
 
-const base = () => process.env.NEXT_PUBLIC_APP_URL ?? 'https://app.adtrisc.com.br'
 
 export async function salvarRecadoResumo(alunoId: string, ano: number, texto: string): Promise<{ error?: string }> {
   const actor = await requireStaff()
@@ -55,7 +55,7 @@ export async function gerarLinkResumo(alunoId: string, ano: number): Promise<{ e
 
   const admin = createAdminClient() as Db
   const { data: atual } = await admin.from('resumos_anuais').select('token').eq('aluno_id', alunoId).eq('ano', ano).maybeSingle()
-  if (atual?.token) return { url: `${base()}/resumo/${atual.token}` }
+  if (atual?.token) return { url: `${await baseDoLink()}/resumo/${atual.token}` }
 
   const token = crypto.randomUUID()
   const { error } = await admin.from('resumos_anuais').upsert(
@@ -69,7 +69,7 @@ export async function gerarLinkResumo(alunoId: string, ano: number): Promise<{ e
     resourceId: alunoId, resourceLabel: `Link do resumo ${ano} para os pais: ${aluno.nome}`,
   })
   revalidatePath(`/alunos/${alunoId}/resumo`)
-  return { url: `${base()}/resumo/${token}` }
+  return { url: `${await baseDoLink()}/resumo/${token}` }
 }
 
 /** Desativa o link: quem tiver o endereço antigo vê "link desativado". Gerar de novo cria outro endereço. */
