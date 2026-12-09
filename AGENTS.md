@@ -752,7 +752,7 @@ This is the unlikely worst case. Steps, roughly in order:
 
    44. `sorteios.sql` — vacancy draw: `candidatos.protocolo`/`aluno_id` + new statuses, `sorteios`, `sorteio_participantes`, `sorteio_eventos`, immutability triggers, RPC `executar_sorteio` (needs `coach_has_turma()`, #3). Run in production on 09/12/2026 (after backup 2026-12-09_1417).
 
-   45. `turmas_sorteio_vagas.sql` — `turmas.sorteio_vagas` (default true; false for Equipe Triathlon, Equipe Natação, Pré equipe): only those turmas appear in the Sorteios tab. **Not yet in production.**
+   45. `turmas_sorteio_vagas.sql` — `turmas.sorteio_vagas` (default true; false for Equipe Triathlon, Equipe Natação, Pré equipe): only those turmas appear in the Sorteios tab. Run in production on 09/12/2026 (after backup 2026-12-09_1542).
 
       #32–36 were run in production on 05/10/2026; #37 and #38 on 06/10/2026; #39 on 07/10/2026; #40, #41 and #42 on 08/10/2026.
 
