@@ -8,7 +8,7 @@ import { lerResponsavel, validarResponsaveis } from '@/lib/validacaoInscricao'
 export async function submitInscricao(
   _prev: { error?: string } | null,
   formData: FormData,
-): Promise<{ error?: string; success?: boolean }> {
+): Promise<{ error?: string; success?: boolean; protocolo?: number }> {
   const aceite = formData.get('aceite_termos') === 'true'
   if (!aceite) return { error: 'Você precisa aceitar os termos para continuar.' }
 
@@ -58,7 +58,7 @@ export async function submitInscricao(
   const maeNome = str('mae_nome'), maeTelefone = str('mae_telefone'), maeEmail = str('mae_email')
   const paiNome = str('pai_nome'), paiTelefone = str('pai_telefone'), paiEmail = str('pai_email')
 
-  const { error } = await supabase.from('candidatos').insert({
+  const { data: criado, error } = await supabase.from('candidatos').insert({
     turma_id: turma_id || null,
     status:             'pendente',
     email_responsavel:  str('email_responsavel'),
@@ -106,8 +106,8 @@ export async function submitInscricao(
     // Autorização
     responsavel_assina: responsavelAssina,
     assinatura_data:    assinaturaData,
-  })
+  }).select('protocolo').single()
 
   if (error) { console.error('[inscricao] erro ao inserir candidato:', error); return { error: friendlyError(error, 'Não foi possível enviar a inscrição. Tente novamente.') } }
-  return { success: true }
+  return { success: true, protocolo: criado?.protocolo }
 }

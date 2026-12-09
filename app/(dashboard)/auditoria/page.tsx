@@ -24,7 +24,7 @@ const RESOURCE_LABEL: Record<string, string> = {
   turma:     'Turma',
   atleta:    'Atleta',
   treinador: 'Treinador(a)',
-  candidato: 'Candidato(a)',
+  candidato: 'Candidato(a)', sorteio: 'Sorteio de vagas',
   usuario:   'Usuário',
   presenca:  'Presença',
   prova:     'Prova',

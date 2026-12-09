@@ -9,26 +9,11 @@ import FilterBar from '@/components/ui/FilterBar'
 import { UserPlus, ExternalLink, BookOpen } from 'lucide-react'
 import { calcularIdade, formatDate, formatTelefone } from '@/lib/utils'
 import type { CandidatoRow, UserRole } from '@/types/database'
+import { STATUS_CANDIDATO } from '@/lib/sorteios'
+import InscricoesTabs from './InscricoesTabs'
 
 type CandidatoWithTurma = CandidatoRow & {
   turmas: { nome: string } | null
-}
-
-function statusVariant(status: string) {
-  if (status === 'sorteado') return 'green'
-  if (status === 'nao_sorteado') return 'yellow'
-  if (status === 'convertido') return 'sky'
-  return 'gray'
-}
-
-function statusLabel(status: string) {
-  const labels: Record<string, string> = {
-    pendente: 'Pendente',
-    sorteado: 'Sorteado',
-    nao_sorteado: 'Não sorteado',
-    convertido: 'Convertido',
-  }
-  return labels[status] ?? status
 }
 
 export default async function CandidatosPage({
@@ -67,7 +52,7 @@ export default async function CandidatosPage({
   if (q) {
     const lower = q.toLowerCase()
     candidatos = candidatos.filter((c) =>
-      [c.nome, c.responsavel_nome, c.responsavel_telefone, c.responsavel_email, c.turmas?.nome]
+      [c.nome, String(c.protocolo), c.responsavel_nome, c.responsavel_telefone, c.responsavel_email, c.turmas?.nome]
         .filter(Boolean)
         .some((value) => value!.toLowerCase().includes(lower))
     )
@@ -84,12 +69,7 @@ export default async function CandidatosPage({
       type: 'select' as const,
       key: 'status',
       placeholder: 'Todos os status',
-      options: [
-        { value: 'pendente', label: 'Pendente' },
-        { value: 'sorteado', label: 'Sorteado' },
-        { value: 'nao_sorteado', label: 'Não sorteado' },
-        { value: 'convertido', label: 'Convertido' },
-      ],
+      options: Object.entries(STATUS_CANDIDATO).map(([value, s]) => ({ value, label: s.label })),
     },
     ...(turmaOptions.length > 0
       ? [{ type: 'select' as const, key: 'turma', placeholder: 'Todas as turmas', options: turmaOptions }]
@@ -99,7 +79,7 @@ export default async function CandidatosPage({
   return (
     <div className="p-4 sm:p-8">
       <PageHeader
-        title="Candidatos"
+        title="Inscrições"
         subtitle={`${candidatos.length} candidato${candidatos.length !== 1 ? 's' : ''} encontrado${candidatos.length !== 1 ? 's' : ''}`}
         action={
           <div className="flex items-center gap-2">
@@ -123,6 +103,8 @@ export default async function CandidatosPage({
         }
       />
 
+      <InscricoesTabs ativa="candidatos" />
+
       <FilterBar fields={filterFields} initialValues={{ q, status, turma }} />
 
       {candidatos.length === 0 ? (
@@ -145,8 +127,9 @@ export default async function CandidatosPage({
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-xs text-gray-400 tabular-nums">nº {c.protocolo}</span>
                       <p className="font-medium text-navy-500 truncate">{c.nome}</p>
-                      <Badge variant={statusVariant(c.status)}>{statusLabel(c.status)}</Badge>
+                      <Badge variant={STATUS_CANDIDATO[c.status]?.variant ?? 'gray'}>{STATUS_CANDIDATO[c.status]?.label ?? c.status}</Badge>
                     </div>
                     <p className="text-xs text-gray-400 mt-0.5">
                       {c.turmas?.nome ?? 'Sem turma'}

@@ -146,10 +146,14 @@ export type PresencaRow = {
   created_at: string
 }
 
+export type CandidatoStatus = 'pendente' | 'sorteado' | 'nao_sorteado' | 'convertido' | 'desistente' | 'expirado'
+
 export type CandidatoRow = {
   id: string
+  protocolo: number
+  aluno_id: string | null
   turma_id: string | null
-  status: string
+  status: CandidatoStatus
   email_responsavel: string | null
   aceite_termos: boolean
   nome: string

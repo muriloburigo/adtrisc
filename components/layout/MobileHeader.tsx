@@ -11,6 +11,13 @@ import type { Database, UserRole } from '@/types/database'
 
 type Profile = Database['public']['Tables']['profiles']['Row']
 
+// Números ao lado dos itens do menu (calculados em (dashboard)/layout.tsx).
+const TITULO_CONTADOR: Record<string, string> = {
+  '/alunos': 'Transferências aguardando você',
+  '/turmas': 'Sorteados aguardando entrada na turma',
+  '/candidatos': 'Inscrições aguardando sorteio',
+}
+
 const navGroups: { label: string | null; items: { href: string; label: string; icon: typeof LayoutDashboard; roles: UserRole[] }[] }[] = [
   {
     label: null,
@@ -23,6 +30,7 @@ const navGroups: { label: string | null; items: { href: string; label: string; i
     items: [
       { href: '/turmas',     label: 'Turmas',          icon: Users2,         roles: ['admin','coach'] },
       { href: '/alunos',     label: 'Atletas',         icon: Users,          roles: ['admin','coach'] },
+      { href: '/candidatos', label: 'Inscrições',      icon: UserPlus,       roles: ['admin','coach'] },
       { href: '/presencas',  label: 'Presenças',       icon: ClipboardCheck, roles: ['admin','coach'] },
       { href: '/diario',     label: 'Diário de Aulas', icon: BookOpen,       roles: ['admin','coach'] },
       { href: '/avaliacoes', label: 'Avaliações',      icon: Dumbbell,       roles: ['admin','coach'] },
@@ -35,7 +43,6 @@ const navGroups: { label: string | null; items: { href: string; label: string; i
     items: [
       { href: '/provas',     label: 'Provas',      icon: Trophy,    roles: ['admin','coach'] },
       { href: '/imprensa',   label: 'Imprensa',    icon: Newspaper, roles: ['admin','coach'] },
-      { href: '/candidatos', label: 'Candidatos',  icon: UserPlus,  roles: ['admin','coach'] },
     ],
   },
   {
@@ -54,7 +61,7 @@ const navGroups: { label: string | null; items: { href: string; label: string; i
   },
 ]
 
-export default function MobileHeader({ user, pendencias = 0 }: { user: Profile | null; pendencias?: number }) {
+export default function MobileHeader({ user, contadores = {} }: { user: Profile | null; contadores?: Record<string, number> }) {
   const [open, setOpen] = useState(false)
   const pathname = usePathname()
   const router = useRouter()
@@ -149,9 +156,9 @@ export default function MobileHeader({ user, pendencias = 0 }: { user: Profile |
                   >
                     <Icon size={18} />
                     {label}
-                    {href === '/alunos' && pendencias > 0 && (
-                      <span className="ml-auto min-w-5 h-5 px-1.5 rounded-full bg-brand-red-500 text-white text-[11px] font-bold flex items-center justify-center" title="Transferências aguardando você">
-                        {pendencias}
+                    {(contadores[href] ?? 0) > 0 && (
+                      <span className="ml-auto min-w-5 h-5 px-1.5 rounded-full bg-brand-red-500 text-white text-[11px] font-bold flex items-center justify-center" title={TITULO_CONTADOR[href]}>
+                        {contadores[href]}
                       </span>
                     )}
                   </Link>

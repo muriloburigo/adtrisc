@@ -3,9 +3,11 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import PageHeader from '@/components/layout/PageHeader'
 import Card from '@/components/ui/Card'
-import { ChevronLeft, User, School, Heart, Bike, UserCheck } from 'lucide-react'
+import { ChevronLeft, User, School, Heart, Bike, UserCheck, Shuffle } from 'lucide-react'
 import { formatDate, formatTelefone } from '@/lib/utils'
-import StatusSelect from '../StatusSelect'
+import Badge from '@/components/ui/Badge'
+import TurmaCandidatoSelect from './TurmaCandidatoSelect'
+import { STATUS_CANDIDATO, MOTIVOS_EXCLUSAO, type MotivoExclusao } from '@/lib/sorteios'
 import type { CandidatoRow, UserRole } from '@/types/database'
 
 function Row({ label, value }: { label: string; value?: string | null | boolean }) {
@@ -54,39 +56,63 @@ export default async function CandidatoDetailPage({
   type CandidatoComTurma = CandidatoRow & { turmas: { nome: string } | null }
   const c = raw as CandidatoComTurma
 
-  // Link para pré-preencher aluno
-  const params_aluno = new URLSearchParams({
-    nome:             c.nome,
-    data_nascimento:  c.data_nascimento ?? '',
-    sexo:             c.sexo ?? '',
-    turma:            c.turma_id ?? '',
-  })
+  // Sorteios de que participou, e turmas (o admin pode trocar a turma de quem ainda aguarda sorteio).
+  const ehAdmin = pr?.role === 'admin'
+  const [{ data: partsRaw }, { data: turmasRaw }] = await Promise.all([
+    supabase.from('sorteio_participantes')
+      .select('sorteio_id, posicao, resultado, excluido, motivo_exclusao, sorteios ( status, agendado_para, turma_nome )')
+      .eq('candidato_id', id),
+    ehAdmin ? supabase.from('turmas').select('id, nome').eq('status', 'ativa').order('nome') : Promise.resolve({ data: [] }),
+  ])
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const participacoes = (partsRaw ?? []) as any[]
+  const st = STATUS_CANDIDATO[c.status] ?? { label: c.status, variant: 'gray' as const }
 
   return (
     <div className="p-4 sm:p-8 max-w-3xl">
       <Link href="/candidatos" className="inline-flex items-center gap-1 text-xs text-gray-400 hover:text-navy-500 transition-colors mb-4">
-        <ChevronLeft size={13} /> Candidatos
+        <ChevronLeft size={13} /> Inscrições
       </Link>
 
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-6">
         <PageHeader
           title={c.nome}
-          subtitle={`${c.turmas?.nome ?? 'Sem turma'} · Inscrito em ${formatDate(c.created_at.slice(0, 10))}`}
+          subtitle={`Inscrição nº ${c.protocolo} · ${c.turmas?.nome ?? 'Sem turma'} · Inscrito em ${formatDate(c.created_at.slice(0, 10))}`}
         />
         <div className="flex flex-col gap-2 flex-shrink-0">
-          <StatusSelect candidatoId={c.id} currentStatus={c.status} />
-          {(c.status === 'sorteado') && (
-            <Link
-              href={`/alunos/novo?${params_aluno.toString()}`}
-              className="text-xs text-center font-semibold text-white bg-emerald-500 hover:bg-emerald-600 px-3 py-2 rounded-lg transition-colors"
-            >
-              + Converter em atleta
+          <Badge variant={st.variant} className="justify-center py-1">{st.label}</Badge>
+          {c.status === 'sorteado' && c.turma_id && (
+            <Link href={`/turmas/${c.turma_id}`}
+              className="text-xs text-center font-semibold text-white bg-emerald-500 hover:bg-emerald-600 px-3 py-2 rounded-lg transition-colors">
+              Adicionar à turma →
             </Link>
+          )}
+          {c.status === 'convertido' && c.aluno_id && (
+            <Link href={`/alunos/${c.aluno_id}`} className="text-xs text-center font-semibold text-sky-500 border border-sky-200 hover:bg-sky-50 px-3 py-2 rounded-lg">
+              Ver atleta →
+            </Link>
+          )}
+          {ehAdmin && c.status === 'pendente' && (
+            <TurmaCandidatoSelect candidatoId={c.id} turmaId={c.turma_id} turmas={(turmasRaw ?? []) as { id: string; nome: string }[]} />
           )}
         </div>
       </div>
 
       <div className="space-y-4">
+        {participacoes.length > 0 && (
+          <Section icon={Shuffle} title="Sorteios">
+            {participacoes.map((p) => (
+              <div key={p.sorteio_id} className="flex items-center justify-between gap-2 py-2 border-b border-gray-100 last:border-0 text-sm">
+                <span className="text-navy-500">
+                  {p.sorteios?.turma_nome} · {p.excluido ? `não concorreu (${MOTIVOS_EXCLUSAO[p.motivo_exclusao as MotivoExclusao] ?? p.motivo_exclusao})`
+                    : p.resultado ? `${p.posicao}º lugar — ${p.resultado === 'sorteado' ? 'sorteado' : 'lista de espera'}`
+                    : p.sorteios?.status === 'cancelado' ? 'sorteio cancelado' : 'aguardando o sorteio'}
+                </span>
+                <Link href={`/candidatos/sorteios/${p.sorteio_id}`} className="text-xs text-sky-500 hover:underline shrink-0">Ver sorteio</Link>
+              </div>
+            ))}
+          </Section>
+        )}
         <Section icon={User} title="Dados do Atleta">
           <Row label="Nome completo" value={c.nome} />
           <Row label="Data de nascimento" value={c.data_nascimento ? formatDate(c.data_nascimento) : null} />

@@ -62,6 +62,8 @@ export async function proxy(request: NextRequest) {
     request.nextUrl.pathname.startsWith('/politica') ||
     request.nextUrl.pathname.startsWith('/inscricao') ||
     request.nextUrl.pathname.startsWith('/regras-sorteio') ||
+    // Resultado público de cada sorteio de vagas (só nº de inscrição + iniciais).
+    request.nextUrl.pathname.startsWith('/sorteios/') ||
     request.nextUrl.pathname.startsWith('/ficha') ||
     request.nextUrl.pathname.startsWith('/convite') ||
     // Resultado do resumo anual enviado aos pais (link com token; inclui a imagem do Instagram).

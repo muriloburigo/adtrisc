@@ -106,7 +106,7 @@ adtrisc/
 │   │   ├── relatorios/             # Athlete report: combined filters over cadastro + ficha + avaliações (no export)
 │   │   ├── provas/                 # External competitions: categories + athlete results
 │   │   ├── imprensa/               # Press clippings: link + auto preview (title/description/image)
-│   │   ├── candidatos/             # Enrollment applicants queue
+│   │   ├── candidatos/             # Menu "Inscrições": candidates + sorteios/ (vacancy draws)
 │   │   ├── coaches/                # Coach user management (admin only)
 │   │   ├── configuracoes/          # User management (admin only)
 │   │   ├── auditoria/              # Audit log viewer (admin only)
@@ -116,6 +116,7 @@ adtrisc/
 │   ├── ficha/[token]/              # Public — enrollment form filled by parents
 │   ├── inscricao/                  # Public — online pre-enrollment form
 │   ├── regras-sorteio/             # Public — lottery rules page
+│   ├── sorteios/[id]/              # Public — draw result (protocol + initials only) + "Conferir"
 │   ├── actions/upload-avatar.ts    # Server action: upload athlete photo
 │   ├── globals.css                 # Tailwind v4 @theme definitions
 │   ├── layout.tsx                  # Root layout (Geist font, pt-BR lang)
@@ -219,6 +220,7 @@ Supabase Auth with cookie sessions via `@supabase/ssr`.
 - `/politica`
 - `/inscricao`
 - `/regras-sorteio`
+- `/sorteios/*` (public draw result: inscription number + initials, never names)
 - `/ficha/*`
 - `/convite/*` (portal invite)
 - `/resumo/*` (year-end summary sent to parents; token in the URL)
@@ -459,8 +461,15 @@ End-of-year retrospective for the parents. **Generating is staff-only** (button 
 ### Public Enrollment (`/inscricao`)
 Parents fill a form to pre-enroll their child. Requires selecting a turma with `captacao_aberta = true`. Creates a `candidatos` record with status `pendente`. Uses `createAdminClient()` to bypass RLS. **Captação sempre aberta:** quando NENHUMA turma está com `captacao_aberta`, o formulário permite enviar sem turma (sem campo de turma) e cria o candidato com `turma_id = null`; ele aparece no menu Candidatos como "Sem turma" para a equipe atribuir a uma turma depois. A action só aceita `turma_id` vazio quando de fato não há turma aberta. Como `coach_has_turma(null)` é falso, só o admin vê candidatos sem turma na RLS.
 
-### Candidate Management (`/candidatos`)
-Staff reviews applicants and changes status (approve, reject, lottery draw, waitlist, enroll). Status changes are audit-logged.
+### Inscrições (`/candidatos`) and the vacancy draw (sorteio)
+Menu **Inscrições** (under Operação) has two tabs: **Candidatos** (the list) and **Sorteios** (`/candidatos/sorteios`). Admin, or the turma's head/assistant coach, runs the draw of that turma. Files: `supabase/sorteios.sql`, `lib/sorteio.ts` (algorithm, runs in browser and server), `lib/sorteios.ts` (server reads + execution), `app/(dashboard)/candidatos/sorteios/actions.ts`, `components/sorteios/`.
+- **Candidate status** (no manual status select any more — only the flows change it): `pendente` (waiting for a draw) → `sorteado` (drawn or called from the waitlist, waiting to enter the turma) / `nao_sorteado` (waitlist) → `convertido` (entered; `candidatos.aluno_id`) / `desistente` / `expirado`. Each candidate has a public `protocolo` number, shown on the `/inscricao` confirmation.
+- **Schedule** (`agendarSorteio`): vacancies default to capacidade − ativos − aguardando entrada − waitlist (the waitlist has priority); a different number needs a justification. The list is all `pendente` candidates of the turma (read from the DB, not the browser); excluding one needs a reason from a fixed list (`MOTIVOS_EXCLUSAO`; age/duplicate/already-athlete are only suggested, never pre-excluded). The list is frozen into `lista_canonica` + SHA-256 `lista_hash`, tied to a **future drand quicknet round** (public randomness beacon, 3 s period). At least 1 minute ahead. One `agendado` draw per turma.
+- **Execution** (`executarSeDevido`): runs on any visit after the round time (staff page, public page, turma page, Sorteios tab) — no cron. Fetches the round from drand relays (checks randomness = SHA-256(signature)), semente = SHA-256(randomness + ":" + lista_hash), Fisher–Yates with SHA-256 counter. Writes through the RPC `executar_sorteio` (atomic, idempotent). First N = `sorteado` with a deadline (`prazo_dias`, default 7); the rest = waitlist in that order.
+- **Immutability is enforced in the DB**, also for the service role: frozen fields never change, executed/cancelled draws never change, participants/events are never deleted, results are only written inside `executar_sorteio` (session flag `adtrisc.executando_sorteio`). Cancelling is allowed only before the time, with a reason.
+- **After the draw everything is manual**, on the turma page card "Entradas pendentes": "Adicionar à turma" (one or several; checks capacity and `mesmaPessoa` duplicates — the user picks the existing record or confirms a new one; creates the athlete + guardians, reusing a guardian with the same CPF or same name + phone/e-mail; `historico_atleta`; candidate → `convertido`), "Desistiu", "Não entrou no prazo" (only after the deadline) and "Chamar próximo" (fixed waitlist order: oldest executed draw, then position; only with a free vacancy). Every step is a `sorteio_eventos` row + audit.
+- **Pages**: staff `/candidatos/sorteios/[id]` (names, internal details, cancel, copy link); public `/sorteios/[id]` (protocol + initials only, exclusion reasons by category, events, audit data, "Conferir o sorteio" recalculates in the browser). Menu counters: Turmas = candidates waiting to enter, Inscrições = waiting for a draw.
+- Admin can set the turma of a `pendente` candidate (e.g. "sem turma") on the candidate page (`definirTurmaCandidato`).
 
 ### Class Management (`/turmas`)
 CRUD for turmas. Each class has a photo gallery (Supabase Storage bucket `fotos`). Staff can generate batch enrollment form links for all active athletes in a class.
@@ -740,6 +749,8 @@ This is the unlikely worst case. Steps, roughly in order:
    42. `lista_espera_remover.sql` — desfaz o #41 (remove a turma e a coluna `lista_espera`); a captação contínua passou a usar candidato sem turma (`turma_id null`).
 
    43. `resumos_anuais.sql` — year-end athlete summary: coach's note + public link token (needs `schema_v2.sql`). Run in production on 01/12/2026 (after backup 2026-12-01_0924).
+
+   44. `sorteios.sql` — vacancy draw: `candidatos.protocolo`/`aluno_id` + new statuses, `sorteios`, `sorteio_participantes`, `sorteio_eventos`, immutability triggers, RPC `executar_sorteio` (needs `coach_has_turma()`, #3). **Not yet in production** (branch `feat/sorteio`).
 
       #32–36 were run in production on 05/10/2026; #37 and #38 on 06/10/2026; #39 on 07/10/2026; #40, #41 and #42 on 08/10/2026.
 

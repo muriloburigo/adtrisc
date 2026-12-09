@@ -50,8 +50,15 @@ export default function InscricaoForm({ turmas }: { turmas: TurmaOption[] }) {
         </div>
         <h2 className="text-xl font-bold text-navy-500 mb-2">Inscrição enviada!</h2>
         <p className="text-gray-500 text-sm max-w-sm mx-auto leading-relaxed">
-          Sua inscrição foi recebida com sucesso. Você será notificado(a) pelo e-mail informado sobre o resultado do sorteio.
+          Sua inscrição foi recebida com sucesso. A equipe da ADTRISC entra em contato com o resultado do sorteio.
         </p>
+        {state.protocolo && (
+          <div className="mt-5 inline-block rounded-xl border border-sky-200 bg-sky-50 px-5 py-3">
+            <p className="text-xs text-gray-500">Número da inscrição</p>
+            <p className="text-3xl font-extrabold text-navy-500 tabular-nums">{state.protocolo}</p>
+            <p className="text-xs text-gray-500 mt-1 max-w-xs">Guarde este número: no resultado público do sorteio, cada criança aparece só pelo número e pelas iniciais.</p>
+          </div>
+        )}
       </div>
     )
   }

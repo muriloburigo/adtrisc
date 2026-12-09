@@ -14,6 +14,10 @@ import { convitesDaTurma } from '@/lib/portalConvite'
 import AdicionarAtletaButton from './AdicionarAtletaButton'
 import DesempenhoTurma, { DIRECAO_PADRAO, type OrdemDesempenho, type Direcao } from './DesempenhoTurma'
 import AlunoActionsMenu from '@/app/(dashboard)/alunos/AlunoActionsMenu'
+import EntradasPendentes from './EntradasPendentes'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { getTurmaIdsForCoach } from '@/lib/turmas'
+import { entradasPendentes, executarPendentes, filaDaTurma, vagasDaTurma } from '@/lib/sorteios'
 import { Users, Pencil, FileDown } from 'lucide-react'
 import { formatarDiasSemana, formatarHorario, calcularIdade, formatFaixaEtaria, formatSemestre } from '@/lib/utils'
 import type { TurmaRow, DiaSemana } from '@/types/database'
@@ -46,6 +50,19 @@ export default async function TurmaDetailPage({
   ])
 
   if (!turmaRaw) notFound()
+
+  // Sorteio: entradas pendentes e lista de espera (admin ou treinador da turma).
+  const { data: { user } } = await supabase.auth.getUser()
+  const { data: perfil } = user ? await supabase.from('profiles').select('role').eq('id', user.id).single() : { data: null }
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const adminDb = createAdminClient() as any
+  const equipeDaTurma = perfil?.role === 'admin' || (perfil?.role === 'coach' && (await getTurmaIdsForCoach(adminDb, user!.id)).includes(id))
+  let sorteio: { entradas: Awaited<ReturnType<typeof entradasPendentes>>; fila: Awaited<ReturnType<typeof filaDaTurma>>; vagas: Awaited<ReturnType<typeof vagasDaTurma>> } | null = null
+  if (equipeDaTurma) {
+    await executarPendentes(adminDb, [id])
+    const [entradas, fila, vagas] = await Promise.all([entradasPendentes(adminDb, [id]), filaDaTurma(adminDb, id), vagasDaTurma(adminDb, id)])
+    sorteio = { entradas, fila, vagas }
+  }
 
   const turma = turmaRaw as TurmaWithCoach & { dias_semana: DiaSemana[] }
   const usaTreinos = Boolean((turma as { usa_treinos?: boolean }).usa_treinos)
@@ -124,6 +141,10 @@ export default async function TurmaDetailPage({
           </div>
         }
       />
+
+      {sorteio && (
+        <EntradasPendentes turmaId={id} entradas={sorteio.entradas} proximo={sorteio.fila[0] ?? null} tamanhoFila={sorteio.fila.length} vagas={sorteio.vagas} />
+      )}
 
       {/* Info */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">

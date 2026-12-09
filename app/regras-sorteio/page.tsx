@@ -2,7 +2,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { ChevronLeft, Shuffle, ShieldCheck, ListOrdered, CheckCircle2, HelpCircle, Clock } from 'lucide-react'
 
-const UPDATED = '06 de maio de 2026'
+const UPDATED = '09 de dezembro de 2026'
 
 export default function RegrasSorteioPage() {
   return (
@@ -65,8 +65,8 @@ export default function RegrasSorteioPage() {
             </ul>
             <Callout type="info">
               O formulário de inscrição é <strong>permanentemente público</strong> — não há prazo de encerramento.
-              Novos candidatos podem se inscrever a qualquer momento e participarão do próximo sorteio.
-              Inscrições duplicadas para a mesma turma serão desconsideradas.
+              Novos candidatos podem se inscrever a qualquer momento e participarão do próximo sorteio
+              agendado para a turma. Inscrições duplicadas para a mesma turma serão desconsideradas.
             </Callout>
           </Section>
 
@@ -76,33 +76,33 @@ export default function RegrasSorteioPage() {
               {[
                 {
                   n: '01',
-                  title: 'Formulário sempre aberto',
-                  desc: 'O formulário público está permanentemente disponível em app.adtrisc.com.br/inscricao. Qualquer família pode se inscrever a qualquer momento para uma turma com vagas.',
+                  title: 'Inscrição e número de protocolo',
+                  desc: 'O formulário público está sempre aberto. Ao enviar, a família recebe o número da inscrição (protocolo). No resultado público, cada criança aparece só por esse número e pelas iniciais do nome.',
                 },
                 {
                   n: '02',
-                  title: 'Fila de candidatos',
-                  desc: 'Todas as novas inscrições recebem o status "Pendente". Candidatos que participaram de sorteios anteriores e não foram contemplados permanecem na "Lista de Espera". Ambos os grupos concorrem juntos no próximo sorteio.',
+                  title: 'Agendamento e lista congelada',
+                  desc: 'Quando há vagas, a ADTRISC (coordenação ou o treinador da turma) agenda o sorteio para uma data e hora. Nesse momento a lista de quem concorre é congelada e publicada, com a quantidade de vagas e o horário. Inscrições feitas depois ficam para o próximo sorteio.',
                 },
                 {
                   n: '03',
-                  title: 'Realização do sorteio',
-                  desc: 'Quando a ADTRISC decide realizar um sorteio, o sistema reúne automaticamente todos os candidatos Pendentes e em Lista de Espera para aquela turma. O processo é automático, imparcial e registrado para auditoria.',
+                  title: 'Sorteio no horário marcado',
+                  desc: 'No horário, o sistema busca um número aleatório público (drand) que ninguém conhecia antes, e o resultado é calculado automaticamente. O sorteio não pode ser refeito nem alterado.',
                 },
                 {
                   n: '04',
-                  title: 'Divulgação do resultado',
-                  desc: 'Os responsáveis são comunicados. Os sorteados recebem orientações para efetivar a matrícula. Os não contemplados passam automaticamente para a Lista de Espera e participarão do próximo sorteio sem precisar se inscrever novamente.',
+                  title: 'Resultado e conferência',
+                  desc: 'O resultado fica numa página pública, com a ordem completa do sorteio. Qualquer pessoa pode clicar em "Conferir o sorteio" e refazer a conta no próprio navegador.',
                 },
                 {
                   n: '05',
-                  title: 'Lista de espera contínua',
-                  desc: 'Candidatos em lista de espera são automaticamente incluídos em todos os sorteios seguintes para a mesma turma. Novas inscrições de outros candidatos também são incluídas. O ciclo se repete conforme novos sorteios são realizados.',
+                  title: 'Entrada na turma',
+                  desc: 'Os sorteados têm um prazo (informado no sorteio) para entrar na turma. A entrada é feita pela equipe, depois do contato com a família.',
                 },
                 {
                   n: '06',
-                  title: 'Efetivação da matrícula',
-                  desc: 'Os sorteados têm um prazo para confirmar a matrícula. Vagas não confirmadas dentro do prazo podem ser ofertadas aos próximos da lista de espera.',
+                  title: 'Lista de espera em ordem fixa',
+                  desc: 'Quem não foi sorteado fica na lista de espera, na ordem do sorteio. Quando sobra uma vaga (desistência, prazo vencido ou vaga nova), ela é oferecida ao próximo da lista, sem novo sorteio.',
                 },
               ].map(({ n, title, desc }) => (
                 <li key={n} className="flex gap-4">
@@ -123,59 +123,49 @@ export default function RegrasSorteioPage() {
 
           {/* 4 */}
           <Section icon={Shuffle} title="4. Como o sorteio é realizado?">
-            <p className="mb-3">
-              O sorteio é realizado pelo <strong>sistema digital da ADTRISC</strong>, de forma
-              totalmente automatizada, sem interferência humana no resultado. O processo segue
-              estas etapas:
-            </p>
             <ol className="list-decimal list-inside space-y-2 pl-2">
               <li>
-                O sistema coleta todos os candidatos com status <em>Pendente</em> (novas inscrições)
-                e <em>Lista de Espera</em> (não contemplados em sorteios anteriores) para aquela
-                turma, em ordem de inscrição (por data/hora de cadastro).
+                <strong>Lista congelada.</strong> No agendamento, a lista de quem concorre (em ordem de inscrição, por número de
+                protocolo), a quantidade de vagas e a rodada do drand viram um texto fixo. Desse texto é calculada uma
+                “impressão digital” (hash SHA-256), publicada antes do sorteio. Qualquer mudança na lista mudaria o hash.
               </li>
               <li>
-                Uma <strong>semente aleatória</strong> (seed) é gerada no momento exato do
-                sorteio, usando criptografia de nível de sistema operacional.
+                <strong>Número público.</strong> O <strong>drand</strong> é um serviço mantido por universidades e empresas
+                independentes (League of Entropy) que publica um número aleatório a cada 3 segundos, com assinatura digital.
+                O sorteio usa o número de uma rodada futura, escolhida no agendamento: nem a ADTRISC nem ninguém sabe esse
+                número antes do horário.
               </li>
               <li>
-                A lista é embaralhada usando o algoritmo <strong>Fisher-Yates</strong> com
-                o gerador pseudo-aleatório <strong>Mulberry32</strong>, inicializado pela semente.
+                <strong>Semente.</strong> semente = SHA-256(número do drand + &quot;:&quot; + hash da lista).
               </li>
               <li>
-                Os primeiros <em>N</em> candidatos da lista embaralhada (onde <em>N</em> é
-                a capacidade da turma) são marcados como <strong>Sorteados</strong>. Os demais
-                são marcados como <strong>Não sorteados</strong>.
+                <strong>Embaralhamento.</strong> A lista é embaralhada com o algoritmo <strong>Fisher–Yates</strong>; cada
+                sorteio de posição usa SHA-256(semente + &quot;:&quot; + contador), sem viés.
               </li>
               <li>
-                Todos os dados do sorteio — semente, lista original, resultado e identidade
-                de quem executou — são <strong>gravados permanentemente</strong> no sistema.
+                Os primeiros <em>N</em> da ordem final (onde <em>N</em> é o número de vagas publicado) são os
+                <strong> sorteados</strong>; os demais formam a <strong>lista de espera</strong>, nessa ordem.
               </li>
             </ol>
-
             <Callout type="info" className="mt-4">
-              <strong>O que é a semente (seed)?</strong> É um valor único gerado aleatoriamente
-              que "inicializa" o embaralhamento. Dado o mesmo seed e a mesma lista de candidatos,
-              o resultado do sorteio será sempre idêntico — isso permite que qualquer pessoa
-              verifique de forma independente se o sorteio foi realizado corretamente.
+              <strong>Por que isso é justo?</strong> A lista e as vagas são fixadas antes de o número aleatório existir, e o
+              número vem de fora da ADTRISC. Por isso não é possível “sortear de novo até dar o resultado desejado”, nem
+              incluir ou tirar alguém depois.
             </Callout>
           </Section>
 
           {/* 5 */}
           <Section icon={ShieldCheck} title="5. Auditabilidade e transparência">
-            <p className="mb-3">
-              A ADTRISC acredita que um processo justo precisa ser verificável. Por isso, cada
-              sorteio gera um <strong>registro público de auditoria</strong> que contém:
-            </p>
+            <p className="mb-3">Cada sorteio tem uma página pública com:</p>
             <ul className="space-y-2">
               {[
-                ['Identificação do sorteio', 'ID único que identifica cada sorteio realizado.'],
-                ['Data e hora exatas', 'Registro do momento preciso em que o sorteio foi executado.'],
-                ['Responsável', 'Nome do administrador que iniciou o processo.'],
-                ['Semente (seed)', 'Valor criptográfico que gerou o embaralhamento.'],
-                ['Snapshot dos candidatos', 'Lista completa e ordenada de todos os candidatos que participaram, na ordem em que se inscreveram.'],
-                ['Resultado ranqueado', 'Lista final com a posição de sorteio de cada candidato e o respectivo status (sorteado ou não).'],
-                ['Código do algoritmo', 'O código exato utilizado no embaralhamento, disponível para reprodução independente.'],
+                ['Turma, vagas e horário', 'Inclusive a justificativa, quando o número de vagas foi ajustado em relação ao cálculo automático.'],
+                ['Lista congelada', 'Número de inscrição e iniciais de quem concorre, e o texto exato usado no hash.'],
+                ['Quem não concorre', 'Número de inscrição, iniciais e o motivo (por exemplo, idade fora da faixa da turma ou inscrição repetida).'],
+                ['Número do drand', 'A rodada e o número publicado, com link para o próprio drand.'],
+                ['Semente e resultado', 'A semente calculada e a ordem completa do sorteio.'],
+                ['O que aconteceu depois', 'Quem entrou na turma, quem desistiu, quem perdeu o prazo e quem foi chamado da lista de espera, com datas.'],
+                ['Botão “Conferir o sorteio”', 'Refaz toda a conta no seu navegador, buscando o número direto no drand.'],
               ].map(([title, desc]) => (
                 <li key={title} className="flex gap-2">
                   <CheckCircle2 size={14} className="text-emerald-500 flex-shrink-0 mt-0.5" />
@@ -183,11 +173,9 @@ export default function RegrasSorteioPage() {
                 </li>
               ))}
             </ul>
-
             <p className="mt-4">
-              Com esses dados, qualquer pessoa com conhecimento básico de programação pode
-              reproduzir o sorteio de forma independente e confirmar que o resultado foi
-              gerado conforme as regras.
+              Um sorteio agendado só pode ser cancelado <strong>antes do horário</strong>, com justificativa, que também fica
+              na página pública. Depois de realizado, nada pode ser alterado ou apagado.
             </p>
           </Section>
 
@@ -197,18 +185,18 @@ export default function RegrasSorteioPage() {
               <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
                 <p className="font-semibold text-emerald-700 mb-1">Se o(a) atleta for sorteado(a)</p>
                 <ul className="list-disc list-inside space-y-1 text-emerald-800 text-sm">
-                  <li>O responsável é comunicado pela ADTRISC com as instruções de matrícula.</li>
-                  <li>Haverá um prazo definido para efetivar a matrícula e garantir a vaga.</li>
-                  <li>A vaga é confirmada somente após a entrega da documentação exigida e a conclusão do processo de matrícula.</li>
+                  <li>A ADTRISC entra em contato com o responsável.</li>
+                  <li>Há um prazo, informado no sorteio, para efetivar a entrada na turma.</li>
+                  <li>Se o prazo vencer sem a entrada, a vaga passa ao próximo da lista de espera.</li>
                 </ul>
               </div>
               <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-4">
                 <p className="font-semibold text-indigo-700 mb-1">Se o(a) atleta não for sorteado(a) — Lista de Espera</p>
                 <ul className="list-disc list-inside space-y-1 text-indigo-800 text-sm">
-                  <li>O responsável é comunicado sobre o resultado.</li>
-                  <li>O(a) atleta passa automaticamente para a <strong>Lista de Espera</strong> da turma.</li>
-                  <li>Não é necessário se inscrever novamente — a candidatura é mantida e incluída automaticamente em todos os sorteios futuros da mesma turma.</li>
-                  <li>Vagas que não forem confirmadas pelos sorteados dentro do prazo serão oferecidas aos próximos da lista de espera, por ordem de posição do sorteio.</li>
+                  <li>O(a) atleta fica na <strong>lista de espera</strong> da turma, na posição em que saiu no sorteio.</li>
+                  <li>Não é preciso se inscrever de novo.</li>
+                  <li>Vagas que surgirem são oferecidas pela ordem da lista: quem saiu antes no sorteio é chamado antes.</li>
+                  <li>Inscrições novas, feitas depois, entram num próximo sorteio e ficam depois de quem já está na lista.</li>
                 </ul>
               </div>
             </div>
@@ -220,35 +208,35 @@ export default function RegrasSorteioPage() {
               {[
                 {
                   q: 'A ordem de inscrição influencia o resultado do sorteio?',
-                  a: 'Não. Tanto novos candidatos quanto os que estão na lista de espera têm exatamente a mesma chance de ser sorteados. A data de inscrição é usada apenas para registrar o snapshot, não para definir prioridade.',
+                  a: 'Não. Dentro de um sorteio, todos os que concorrem têm exatamente a mesma chance. A ordem de inscrição só organiza a lista publicada antes do sorteio.',
                 },
                 {
                   q: 'Preciso me inscrever novamente se não fui sorteado(a)?',
-                  a: 'Não. Candidatos não contemplados passam automaticamente para a Lista de Espera e participam de todos os sorteios seguintes para a mesma turma sem nenhuma ação adicional. A inscrição é mantida até que o(a) atleta seja sorteado(a) ou solicite a remoção.',
+                  a: 'Não. A inscrição fica na lista de espera da turma, na posição do sorteio, até ser chamada ou até a família pedir para sair.',
                 },
                 {
-                  q: 'Candidatos novos e da lista de espera concorrem em igualdade?',
-                  a: 'Sim. No momento do sorteio, todos os candidatos — novos (status Pendente) e em espera (status Lista de Espera) — são reunidos em um único pool e embaralhados com o mesmo algoritmo. Não há prioridade para quem está esperando há mais tempo.',
+                  q: 'Quem já está na lista de espera concorre de novo com os novos inscritos?',
+                  a: 'Não. A lista de espera tem ordem fixa e prioridade: vagas novas vão primeiro para ela. Um novo sorteio só oferece as vagas que sobrarem depois de atender toda a lista de espera.',
+                },
+                {
+                  q: 'Por que alguém pode não concorrer?',
+                  a: 'Por exemplo, idade fora da faixa da turma, inscrição repetida ou quem já é atleta da ADTRISC. Cada exclusão aparece na página pública do sorteio, com o motivo.',
                 },
                 {
                   q: 'Posso inscrever meu filho(a) em mais de uma turma?',
                   a: 'Cada formulário de inscrição é vinculado a uma turma específica. É possível submeter inscrições separadas para turmas diferentes.',
                 },
                 {
-                  q: 'O que acontece se eu preencher os dados de forma errada?',
-                  a: 'A inscrição com dados incorretos pode ser desclassificada no momento da matrícula, caso as informações não sejam confirmadas. Preencha sempre com atenção e veracidade.',
-                },
-                {
-                  q: 'Posso contestar o resultado do sorteio?',
-                  a: 'Sim. O registro de auditoria está disponível e pode ser verificado de forma independente. Entre em contato com a ADTRISC e solicite o acesso ao registro do sorteio da turma. Com a seed e a lista de candidatos, qualquer pessoa pode reproduzir e confirmar o resultado.',
+                  q: 'Como acompanho o resultado?',
+                  a: 'A ADTRISC envia o link da página do sorteio. Procure pelo número da sua inscrição, que aparece na tela de confirmação do formulário.',
                 },
                 {
                   q: 'O sorteio pode ser repetido?',
-                  a: 'Apenas em caso de erro técnico comprovado ou decisão justificada da diretoria da ADTRISC, com comunicado formal a todos os inscritos. Todo sorteio realizado — inclusive eventuais re-sorteios — fica registrado no histórico de auditoria.',
+                  a: 'Não. Depois do horário, o resultado é definido pelo número público do drand e não pode ser refeito. Um sorteio só pode ser cancelado antes do horário, com justificativa pública.',
                 },
                 {
-                  q: 'Como saber se a inscrição foi registrada com sucesso?',
-                  a: 'Após o envio do formulário, uma tela de confirmação é exibida. Guarde o nome do(a) atleta e a turma inscrita. Em caso de dúvida, entre em contato com a ADTRISC informando o nome e a turma selecionada.',
+                  q: 'Posso contestar o resultado?',
+                  a: 'Use o botão “Conferir o sorteio” na página pública: ele refaz a conta no seu navegador. Se tiver qualquer dúvida, entre em contato com a ADTRISC.',
                 },
               ].map(({ q, a }) => (
                 <div key={q} className="border-l-2 pl-4" style={{ borderColor: '#2AABE1' }}>
