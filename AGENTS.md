@@ -750,7 +750,7 @@ This is the unlikely worst case. Steps, roughly in order:
 
    43. `resumos_anuais.sql` — year-end athlete summary: coach's note + public link token (needs `schema_v2.sql`). Run in production on 01/12/2026 (after backup 2026-12-01_0924).
 
-   44. `sorteios.sql` — vacancy draw: `candidatos.protocolo`/`aluno_id` + new statuses, `sorteios`, `sorteio_participantes`, `sorteio_eventos`, immutability triggers, RPC `executar_sorteio` (needs `coach_has_turma()`, #3). **Not yet in production** (branch `feat/sorteio`).
+   44. `sorteios.sql` — vacancy draw: `candidatos.protocolo`/`aluno_id` + new statuses, `sorteios`, `sorteio_participantes`, `sorteio_eventos`, immutability triggers, RPC `executar_sorteio` (needs `coach_has_turma()`, #3). Run in production on 09/12/2026 (after backup 2026-12-09_1417).
 
       #32–36 were run in production on 05/10/2026; #37 and #38 on 06/10/2026; #39 on 07/10/2026; #40, #41 and #42 on 08/10/2026.
 
