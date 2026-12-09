@@ -247,12 +247,14 @@ const normaliza = (s?: string | null) => (s ?? '').normalize('NFKD').replace(/[�
 /** Responsável já cadastrado (mesmo CPF, ou mesmo nome + mesmo telefone/e-mail) — irmãos dividem o cadastro. */
 async function responsavelExistente(admin: Db, r: { nome: string; cpf: string | null; telefone: string | null; email: string | null }) {
   const { data } = await admin.from('responsaveis').select('id, nome, cpf, telefone, email')
+  // Sempre o mesmo nome: dado vindo do formulário público não pode "puxar" o
+  // cadastro (CPF/RG) de outra pessoa só por acertar um CPF ou telefone.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return ((data ?? []) as any[]).find((x) =>
-    (digitos(r.cpf).length === 11 && digitos(x.cpf) === digitos(r.cpf)) ||
-    (normaliza(x.nome) === normaliza(r.nome) && (
+    normaliza(x.nome) === normaliza(r.nome) && (
+      (digitos(r.cpf).length === 11 && digitos(x.cpf) === digitos(r.cpf)) ||
       (digitos(r.telefone).length >= 10 && digitos(x.telefone).endsWith(digitos(r.telefone).slice(-9))) ||
-      (!!r.email && normaliza(x.email) === normaliza(r.email))))) ?? null
+      (!!r.email && normaliza(x.email) === normaliza(r.email)))) ?? null
 }
 
 async function vincularResponsaveis(admin: Db, alunoId: string, c: any): Promise<string[]> { // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -305,8 +307,14 @@ export async function adicionarATurma(candidatoId: string, opcoes: { alunoExiste
   let alunoId: string
   let avisos: string[] = []
   if (opcoes.alunoExistenteId) {
-    const { data: a } = await admin.from('alunos').select('id, nome, status, turma_id').eq('id', opcoes.alunoExistenteId).maybeSingle()
+    const { data: a } = await admin.from('alunos').select('id, nome, status, turma_id, data_nascimento').eq('id', opcoes.alunoExistenteId).maybeSingle()
     if (!a) return { error: 'Atleta não encontrado.' }
+    // Só o cadastro que o sistema apontou como a mesma pessoa; nunca um atleta qualquer.
+    if (!mesmaPessoa({ nome: c.nome, data_nascimento: c.data_nascimento }, a)) return { error: 'Atleta não encontrado.' }
+    // Atleta ativo em turma de outro treinador: passa pela transferência, não por aqui.
+    if (a.status === 'ativo' && a.turma_id && a.turma_id !== turma.id && !acesso(a.turma_id)) {
+      return { error: `${a.nome} está ativo(a) em outra turma. Peça a transferência pela aba Atletas.` }
+    }
     if (a.status === 'ativo' && a.turma_id === turma.id) return { error: `${a.nome} já está nesta turma.` }
     const { data: anterior } = a.turma_id ? await admin.from('turmas').select('nome').eq('id', a.turma_id).maybeSingle() : { data: null }
     const { error } = await admin.from('alunos').update({ turma_id: turma.id, status: 'ativo', updated_at: new Date().toISOString() }).eq('id', a.id)

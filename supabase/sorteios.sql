@@ -159,6 +159,10 @@ begin
   if new.status = 'cancelado' and (new.motivo_cancelamento is null or new.cancelado_em is null) then
     raise exception 'Cancelamento exige motivo.';
   end if;
+  -- Depois do horário o número do drand já pode ser público: cancelar viraria "escolher o resultado".
+  if new.status = 'cancelado' and now() >= old.agendado_para then
+    raise exception 'O horário do sorteio já passou; ele não pode mais ser cancelado.';
+  end if;
   return new;
 end $$;
 
@@ -290,3 +294,35 @@ create policy "sorteio_eventos_select" on public.sorteio_eventos
   for select to authenticated using (exists (
     select 1 from public.sorteios s where s.id = sorteio_id
       and (public.get_my_role() = 'admin' or public.coach_has_turma(s.turma_id))));
+
+-- ── Candidatos: status, protocolo e vínculo só pelo servidor ──────────────────
+-- Sem isto, um treinador (RLS candidatos_update_staff) poderia marcar alguém
+-- como "sorteado" pelo navegador e colocá-lo na turma sem sorteio, e qualquer
+-- pessoa com a chave anon inseria candidatos já "sorteados". O formulário
+-- público grava pela service role, então a política de insert anon sai.
+
+drop policy if exists "candidatos_insert_public" on public.candidatos;
+
+create or replace function public.candidatos_guard() returns trigger
+language plpgsql as $$
+begin
+  if current_user not in ('anon', 'authenticated') then
+    return new; -- service role (server actions) e funções security definer
+  end if;
+  if tg_op = 'INSERT' then
+    raise exception 'Inscrições só pelo formulário.';
+  end if;
+  if new.status is distinct from old.status
+     or new.protocolo is distinct from old.protocolo
+     or new.aluno_id is distinct from old.aluno_id then
+    raise exception 'Situação, número e atleta da inscrição só mudam pelo fluxo do sorteio.';
+  end if;
+  if new.turma_id is distinct from old.turma_id and old.status <> 'pendente' then
+    raise exception 'Só inscrições aguardando sorteio mudam de turma.';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists candidatos_guard on public.candidatos;
+create trigger candidatos_guard before insert or update on public.candidatos
+  for each row execute function public.candidatos_guard();
