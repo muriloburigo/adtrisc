@@ -39,10 +39,8 @@ export default async function NovoSorteioPage({ searchParams }: { searchParams: 
 
       <Card className="mb-4">
         <p className="text-sm text-gray-600 leading-relaxed">
-          Ao agendar, a lista de quem concorre é <strong>congelada e publicada</strong> numa página pública, junto com o
-          horário do sorteio. No horário, o número sorteado vem do <strong>drand</strong>, um serviço público de números
-          aleatórios que ninguém controla, e o resultado é calculado automaticamente. <strong>Não dá para refazer o sorteio
-          nem mudar a lista depois</strong>; dá apenas para cancelar antes do horário, com justificativa.
+          A lista fica <strong>congelada e pública</strong> e o resultado sai sozinho no horário.{' '}
+          <strong>Não dá para refazer</strong>; só cancelar antes, com justificativa.
         </p>
       </Card>
 
