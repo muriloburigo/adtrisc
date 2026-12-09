@@ -33,6 +33,7 @@ export async function createTurma(formData: FormData): Promise<{ error?: string 
     observacoes:     (formData.get('observacoes') as string) || null,
     captacao_aberta: formData.get('captacao_aberta') === 'true',
     usa_treinos:     formData.get('usa_treinos') === 'true',
+    sorteio_vagas:   formData.get('sorteio_vagas') === 'true',
     processo_sgpe_id: (formData.get('processo_sgpe_id') as string) || null,
     status:          'ativa' as TurmaStatus,
   }
@@ -90,6 +91,7 @@ export async function updateTurma(id: string, formData: FormData): Promise<{ err
     observacoes:     (formData.get('observacoes') as string) || null,
     captacao_aberta: formData.get('captacao_aberta') === 'true',
     usa_treinos:     formData.get('usa_treinos') === 'true',
+    sorteio_vagas:   formData.get('sorteio_vagas') === 'true',
     processo_sgpe_id: (formData.get('processo_sgpe_id') as string) || null,
   }
 

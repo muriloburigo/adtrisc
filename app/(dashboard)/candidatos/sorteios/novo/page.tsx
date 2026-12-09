@@ -23,8 +23,8 @@ export default async function NovoSorteioPage({ searchParams }: { searchParams: 
   const pode = profile?.role === 'admin' || (profile?.role === 'coach' && (await getTurmaIdsForCoach(admin, user.id)).includes(turmaId))
   if (!pode) redirect('/candidatos/sorteios')
 
-  const { data: turma } = await admin.from('turmas').select('id, nome, status, idade_min, idade_max, capacidade').eq('id', turmaId).maybeSingle()
-  if (!turma || turma.status !== 'ativa') notFound()
+  const { data: turma } = await admin.from('turmas').select('id, nome, status, idade_min, idade_max, capacidade, sorteio_vagas').eq('id', turmaId).maybeSingle()
+  if (!turma || turma.status !== 'ativa' || !turma.sorteio_vagas) notFound()
   const { data: agendado } = await admin.from('sorteios').select('id').eq('turma_id', turmaId).eq('status', 'agendado').maybeSingle()
   if (agendado) redirect(`/candidatos/sorteios/${agendado.id}`)
 

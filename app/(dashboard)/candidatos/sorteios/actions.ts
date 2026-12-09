@@ -49,8 +49,9 @@ export async function agendarSorteio(input: {
   const { actor, admin, acesso } = await contexto()
   if (!acesso(input.turmaId)) return { error: 'Você só pode sortear vagas das suas turmas.' }
 
-  const { data: turma } = await admin.from('turmas').select('id, nome, status').eq('id', input.turmaId).maybeSingle()
+  const { data: turma } = await admin.from('turmas').select('id, nome, status, sorteio_vagas').eq('id', input.turmaId).maybeSingle()
   if (!turma || turma.status !== 'ativa') return { error: 'Turma não encontrada ou inativa.' }
+  if (!turma.sorteio_vagas) return { error: 'Esta turma não preenche vagas por sorteio.' }
 
   const quando = new Date(input.agendadoPara)
   const agora = Date.now()
@@ -380,8 +381,8 @@ export async function definirTurmaCandidato(candidatoId: string, turmaId: string
   const { data: agendado } = await admin.from('sorteio_participantes').select('sorteio_id, sorteios!inner ( status )')
     .eq('candidato_id', candidatoId).eq('sorteios.status', 'agendado').limit(1)
   if (agendado?.length) return { error: 'Este candidato está num sorteio já agendado; cancele o sorteio antes de mudar a turma.' }
-  const { data: t } = await admin.from('turmas').select('id, nome, status').eq('id', turmaId).maybeSingle()
-  if (!t || t.status !== 'ativa') return { error: 'Turma inválida.' }
+  const { data: t } = await admin.from('turmas').select('id, nome, status, sorteio_vagas').eq('id', turmaId).maybeSingle()
+  if (!t || t.status !== 'ativa' || !t.sorteio_vagas) return { error: 'Turma inválida.' }
   await admin.from('candidatos').update({ turma_id: t.id, updated_at: new Date().toISOString() }).eq('id', c.id)
   await logAudit({
     userId: actor.id, userName: actor.name, action: 'editar', resource: 'candidato', resourceId: c.id, resourceLabel: c.nome,

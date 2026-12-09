@@ -31,9 +31,12 @@ export default async function SorteiosPage() {
   if (role !== 'admin' && role !== 'coach') redirect('/dashboard')
 
   const admin = createAdminClient() as Db
-  const turmas: { id: string; nome: string }[] = role === 'admin'
+  const doUsuario: { id: string; nome: string }[] = role === 'admin'
     ? ((await admin.from('turmas').select('id, nome').eq('status', 'ativa').order('nome')).data ?? [])
     : await getTurmasDoCoach(admin, user.id, { somenteAtivas: true })
+  // Equipes não entram por sorteio (turmas.sorteio_vagas = false).
+  const comSorteio = new Set(((await admin.from('turmas').select('id').eq('sorteio_vagas', true)).data ?? []).map((t: { id: string }) => t.id))
+  const turmas = doUsuario.filter((t) => comSorteio.has(t.id))
   const ids = turmas.map((t) => t.id)
 
   // Sorteios cujo horário já passou são realizados ao abrir a página.

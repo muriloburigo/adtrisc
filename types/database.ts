@@ -29,6 +29,7 @@ export type TurmaRow = {
   observacoes: string | null
   processo_sgpe_id: string | null
   usa_treinos: boolean
+  sorteio_vagas: boolean
   created_at: string
   updated_at: string
 }

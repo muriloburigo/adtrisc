@@ -259,6 +259,22 @@ export default function TurmaForm({
       <div className="flex items-start gap-3 p-4 border border-gray-200 rounded-xl bg-gray-50">
         <input
           type="checkbox"
+          id="sorteio_vagas"
+          name="sorteio_vagas"
+          value="true"
+          defaultChecked={turma?.sorteio_vagas ?? true}
+          className="mt-0.5 w-4 h-4 accent-sky-400"
+        />
+        <label htmlFor="sorteio_vagas" className="text-sm text-gray-700">
+          <span className="font-medium">Vagas preenchidas por sorteio</span>
+          <br />
+          <span className="text-xs text-gray-400">Desmarque para equipes e turmas sem sorteio: elas não aparecem na aba Sorteios.</span>
+        </label>
+      </div>
+
+      <div className="flex items-start gap-3 p-4 border border-gray-200 rounded-xl bg-gray-50">
+        <input
+          type="checkbox"
           id="usa_treinos"
           name="usa_treinos"
           value="true"

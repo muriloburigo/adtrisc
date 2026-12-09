@@ -62,7 +62,7 @@ export default async function CandidatoDetailPage({
     supabase.from('sorteio_participantes')
       .select('sorteio_id, posicao, resultado, excluido, motivo_exclusao, sorteios ( status, agendado_para, turma_nome )')
       .eq('candidato_id', id),
-    ehAdmin ? supabase.from('turmas').select('id, nome').eq('status', 'ativa').order('nome') : Promise.resolve({ data: [] }),
+    ehAdmin ? supabase.from('turmas').select('id, nome').eq('status', 'ativa').eq('sorteio_vagas', true).order('nome') : Promise.resolve({ data: [] }),
   ])
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const participacoes = (partsRaw ?? []) as any[]
